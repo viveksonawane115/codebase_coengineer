@@ -1,0 +1,73 @@
+# ============================================================
+# Codebase Co-Engineer — Local Development Infrastructure
+# Run 3 Services : Neo4j , Qdrant , PostgreSQL(sessions)
+# Run: docker compose up -d
+# Stop: docker compose down (data persists in ./data/)
+# Wipe: docker compose down -v (deletes voulmes)
+# =============================================================
+
+services:
+# ------------------------------------------
+# Neo4j - Code Knowledge Graph
+# Browser UI: http://localhost:7474
+# Bolt driver: bolt://localhost:7687
+#--------------------------------------------
+
+  neo4j:
+    image: neo4j:5.25-community
+    container_name: cce_neo4j
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    environment:
+      NEO4J_AUTH: ${NEO4J_USER}/${NEO4J_PASSWORD}
+      NEO4J_server_memory_heap_initial__size: 512m
+      NEO4J_server_memory_heap_max__size: 1G
+      NEO4J_server_memory_pagecache_size: 512m
+    volumes:
+      - ./data/neo4j/data:/data
+      - ./data/neo4j/logs:/logs
+    healthcheck:
+      test: ["CMD-SHELL","wget --no-verbose --tries=1 --spider http://localhost:7474 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  #---------------------------------
+  # QDRANT - Vector database
+  # REST API: http://localhost:6333
+  # Dashboard: http://localhost:6333/dashboard
+  #---------------------------------
+  qdrant:
+    image: qdrant/qdrant:v1.12.0
+    container_name: cce_qdrant
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - ./data/qdrant:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL","bash -c ':> /dev/tcp/127.0.0.1/6333' ||exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: cce_postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s

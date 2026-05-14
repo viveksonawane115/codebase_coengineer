@@ -1,0 +1,23 @@
+#Secrets
+.env
+
+#Docker volumes
+data/
+
+#Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+#IDE
+.vscode/
+.idea/
+
+#OS
+.DS_Store
+Thumbs.db
+
+#personal
+learning.md
+imp.md
